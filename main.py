@@ -18,6 +18,9 @@ from datetime import timedelta
 
 WAQI_TOKEN = os.environ.get("WAQI_TOKEN")
 
+weather_cache = {}
+CACHE_DURATION_SECONDS = 900  # 15 minutes
+
 DB_HOST     = os.environ.get("DB_HOST")
 DB_PORT     = os.environ.get("DB_PORT")
 DB_NAME     = os.environ.get("DB_NAME")
@@ -198,6 +201,14 @@ async def fetch_aqi_waqi(waqi_name):
         return None, "Timeout ⚪"
 
 async def fetch_weather(lat, lon):
+    cache_key = f"{round(lat, 2)},{round(lon, 2)}"
+    now = datetime.now().timestamp()
+
+    if cache_key in weather_cache:
+        cached_data, cached_time = weather_cache[cache_key]
+        if now - cached_time < CACHE_DURATION_SECONDS:
+            return cached_data
+
     try:
         url = (
             f"https://api.open-meteo.com/v1/forecast"
@@ -222,7 +233,9 @@ async def fetch_weather(lat, lon):
 
         print(f"Weather fetched: temp={temp}, feels_like={feels_like}, humidity={humidity}, wind={wind}")
 
-        return temp, wind, humidity, feels_like
+        result = (temp, wind, humidity, feels_like)
+        weather_cache[cache_key] = (result, now)
+        return result
 
     except Exception as e:
         print(f"Weather error: {str(e)}")
