@@ -210,11 +210,10 @@ async def fetch_weather(lat, lon):
             return cached_data
 
     try:
+        api_key = os.environ.get("OPENWEATHER_KEY")
         url = (
-            f"https://api.open-meteo.com/v1/forecast"
-            f"?latitude={lat}"
-            f"&longitude={lon}"
-            f"&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m"
+            f"https://api.openweathermap.org/data/2.5/weather"
+            f"?lat={lat}&lon={lon}&units=metric&appid={api_key}"
         )
         async with httpx.AsyncClient() as client:
             response = await client.get(url, timeout=10)
@@ -225,11 +224,12 @@ async def fetch_weather(lat, lon):
 
         data = response.json()
 
-        current = data.get("current", {})
-        temp = current.get("temperature_2m", None)
-        feels_like = current.get("apparent_temperature", None)
-        humidity = current.get("relative_humidity_2m", None)
-        wind = current.get("wind_speed_10m", None)
+        main = data.get("main", {})
+        temp = main.get("temp")
+        feels_like = main.get("feels_like")
+        humidity = main.get("humidity")
+        wind_ms = data.get("wind", {}).get("speed")
+        wind = round(wind_ms * 3.6, 1) if wind_ms is not None else None
 
         print(f"Weather fetched: temp={temp}, feels_like={feels_like}, humidity={humidity}, wind={wind}")
 
